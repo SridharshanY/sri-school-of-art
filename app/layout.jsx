@@ -1,5 +1,6 @@
 import "./globals.css";
 import SiteShell from "@/components/SiteShell";
+import { getActiveAnnouncement } from "@/lib/announcements";
 
 export const metadata = {
   title: {
@@ -30,11 +31,12 @@ export const viewport = {
   themeColor: "#fff9f0"
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const announcement = await getActiveAnnouncement();
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
-        <SiteShell>{children}</SiteShell>
+        <SiteShell announcement={announcement}>{children}</SiteShell>
       </body>
     </html>
   );

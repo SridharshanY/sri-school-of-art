@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 
-export default function SiteShell({ children }) {
+export default function SiteShell({ children, announcement }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
 
@@ -29,7 +29,7 @@ export default function SiteShell({ children }) {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <Header />
+      <Header announcement={announcement} />
       {children}
       <Footer />
       <FloatingWhatsApp />

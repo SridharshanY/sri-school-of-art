@@ -7,6 +7,7 @@ import { createClass, deleteClass, updateClass } from "@/app/admin/(protected)/c
 import { createWorkshop, deleteWorkshop, updateWorkshop } from "@/app/admin/(protected)/workshop-actions";
 import { createGalleryItem, deleteGalleryItem, updateGalleryItem } from "@/app/admin/(protected)/gallery-actions";
 import { createTestimonial, deleteTestimonial, updateTestimonial } from "@/app/admin/(protected)/testimonial-actions";
+import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from "@/app/admin/(protected)/announcement-actions";
 import {
   Bell,
   BookOpen,
@@ -48,7 +49,7 @@ const navigation = [
   { id: "registrations", label: "Registrations", icon: FileText, count: 12 },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
   { id: "enquiries", label: "Enquiries", icon: Inbox, count: 8 },
-  { id: "announcements", label: "Announcements", icon: Megaphone, count: 2 },
+  { id: "announcements", label: "Announcements", icon: Megaphone },
   { id: "settings", label: "Site settings", icon: Settings }
 ];
 
@@ -311,7 +312,7 @@ function EmptyAction({ icon: Icon, title, text, action, onClick }) {
   );
 }
 
-export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [] }) {
+export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [], databaseAnnouncements = [] }) {
   const router = useRouter();
   const [isSaving, startSaving] = useTransition();
   const [activeView, setActiveView] = useState("dashboard");
@@ -327,6 +328,8 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   const [galleryEditor, setGalleryEditor] = useState(null);
   const [testimonialItems, setTestimonialItems] = useState(databaseTestimonials);
   const [testimonialEditor, setTestimonialEditor] = useState(null);
+  const [announcementItems, setAnnouncementItems] = useState(databaseAnnouncements);
+  const [announcementEditor, setAnnouncementEditor] = useState(null);
   const [toast, setToast] = useState("");
 
   const currentCopy = viewCopy[activeView];
@@ -335,6 +338,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   useEffect(() => setWorkshops(normaliseWorkshops(databaseWorkshops)), [databaseWorkshops]);
   useEffect(() => setGallery(databaseGallery), [databaseGallery]);
   useEffect(() => setTestimonialItems(databaseTestimonials), [databaseTestimonials]);
+  useEffect(() => setAnnouncementItems(databaseAnnouncements), [databaseAnnouncements]);
 
   const filteredClasses = useMemo(
     () =>
@@ -500,6 +504,22 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
     startSaving(async () => {
       try { await deleteTestimonial(formData); notify("Testimonial deleted."); router.refresh(); }
       catch (error) { notify(error.message || "Could not delete the testimonial."); }
+    });
+  }
+
+  function saveAnnouncement(formData) {
+    startSaving(async () => {
+      try { await (announcementEditor.id ? updateAnnouncement(formData) : createAnnouncement(formData)); setAnnouncementEditor(null); notify(announcementEditor.id ? "Announcement updated." : "Announcement created."); router.refresh(); }
+      catch (error) { notify(error.message || "Could not save the announcement."); }
+    });
+  }
+
+  function removeAnnouncement(item) {
+    if (!window.confirm(`Delete ${item.title}?`)) return;
+    const formData = new FormData(); formData.set("id", item.id);
+    startSaving(async () => {
+      try { await deleteAnnouncement(formData); notify("Announcement deleted."); router.refresh(); }
+      catch (error) { notify(error.message || "Could not delete the announcement."); }
     });
   }
 
@@ -988,38 +1008,40 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
         <div className={styles.panelHeading}>
           <div>
             <p className={styles.kicker}>Public notices</p>
-            <h2>Announcements</h2>
+            <h2>{announcementItems.length} announcements</h2>
           </div>
           <button
             type="button"
             className={styles.primaryButton}
-            onClick={() => notify("Announcement composer is a demo placeholder.")}
+            onClick={() => setAnnouncementEditor({ status: "draft" })}
           >
             <Plus size={17} aria-hidden="true" /> New announcement
           </button>
         </div>
         <div className={styles.announcementList}>
-          {announcements.map((item) => (
+          {announcementItems.map((item) => (
             <article className={styles.announcementCard} key={item.id}>
               <span className={styles.announcementIcon}>
                 <Megaphone size={20} aria-hidden="true" />
               </span>
               <div>
                 <strong>{item.title}</strong>
-                <p>{item.detail}</p>
+                <p>{item.message || "No additional message"}</p>
               </div>
-              <StatusPill state={item.state}>{item.state}</StatusPill>
+              <StatusPill state={item.status}>{item.status}</StatusPill>
               <button
                 type="button"
                 className={styles.iconButton}
                 aria-label={`Edit ${item.title}`}
-                onClick={() => notify("Announcement editor is a demo placeholder.")}
+                onClick={() => setAnnouncementEditor(item)}
               >
                 <Pencil size={16} aria-hidden="true" />
               </button>
+              <button type="button" className={`${styles.iconButton} ${styles.dangerButton}`} aria-label={`Delete ${item.title}`} onClick={() => removeAnnouncement(item)}><Trash2 size={16} /></button>
             </article>
           ))}
         </div>
+        {!announcementItems.length ? <p className={styles.inlineEmpty}>No announcements yet. Create a public notice above.</p> : null}
       </section>
     );
   }
@@ -1349,6 +1371,24 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
               <label className={styles.toggleRow}><span><strong>Consent verified</strong><small>Required before this review can be published</small></span><input name="consent_verified" type="checkbox" defaultChecked={testimonialEditor.consent_verified} /><span className={styles.toggleTrack} aria-hidden="true" /></label>
               <label className={styles.editorWide}><span>Optional photo URL</span><input name="photo_url" defaultValue={testimonialEditor.photo_url || ""} /></label>
               <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setTestimonialEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save testimonial"}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+      {announcementEditor && (
+        <div className={styles.editorBackdrop} onMouseDown={() => setAnnouncementEditor(null)}>
+          <section className={styles.editorModal} role="dialog" aria-modal="true" aria-labelledby="announcement-editor-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className={styles.editorHeading}><div><p className={styles.kicker}>Supabase announcement</p><h2 id="announcement-editor-title">{announcementEditor.id ? "Edit announcement" : "New announcement"}</h2></div><button type="button" className={styles.iconButton} onClick={() => setAnnouncementEditor(null)} aria-label="Close announcement editor"><X size={20} /></button></div>
+            <form action={saveAnnouncement} className={styles.classEditorForm}>
+              {announcementEditor.id ? <input type="hidden" name="id" value={announcementEditor.id} /> : null}
+              <label className={styles.editorWide}><span>Headline</span><input name="title" defaultValue={announcementEditor.title || ""} required /></label>
+              <label className={styles.editorWide}><span>Message</span><textarea name="message" rows="3" defaultValue={announcementEditor.message || ""} /></label>
+              <label><span>Link label</span><input name="link_label" defaultValue={announcementEditor.link_label || ""} placeholder="e.g. Book now" /></label>
+              <label><span>Link</span><input name="link_url" defaultValue={announcementEditor.link_url || ""} placeholder="/registration/" /></label>
+              <label><span>Starts at (optional)</span><input name="starts_at" type="datetime-local" defaultValue={announcementEditor.starts_at?.slice(0, 16) || ""} /></label>
+              <label><span>Ends at (optional)</span><input name="ends_at" type="datetime-local" defaultValue={announcementEditor.ends_at?.slice(0, 16) || ""} /></label>
+              <label><span>Status</span><select name="status" defaultValue={announcementEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+              <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setAnnouncementEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save announcement"}</button></div>
             </form>
           </section>
         </div>

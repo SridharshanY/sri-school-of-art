@@ -14,7 +14,7 @@ const links = [
   { href: "/contact/", label: "Contact" }
 ];
 
-export default function Header() {
+export default function Header({ announcement }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -31,11 +31,7 @@ export default function Header() {
 
   return (
     <>
-      <div className="announcement">
-        <span className="announcement-dot" aria-hidden="true" />
-        New weekend batches are open
-        <Link href="/registration/">Book a trial class</Link>
-      </div>
+      {announcement ? <div className="announcement"><span className="announcement-dot" aria-hidden="true" /><span>{announcement.title}{announcement.message ? ` — ${announcement.message}` : ""}</span>{announcement.link_url && announcement.link_label ? <Link href={announcement.link_url}>{announcement.link_label}</Link> : null}</div> : null}
       <header className="site-header">
         <div className="container nav-wrap">
           <Link href="/" className="brand" aria-label="Sri School of Art home">

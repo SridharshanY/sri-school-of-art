@@ -20,11 +20,19 @@ function onFormSubmit(event) {
     message: firstAnswer(values, ["Message", "Anything else we should know?", "Previous art experience"]) || JSON.stringify(values)
   };
   const properties = PropertiesService.getScriptProperties();
-  UrlFetchApp.fetch(properties.getProperty("WEBHOOK_URL"), {
+  const webhookUrl = properties.getProperty("WEBHOOK_URL");
+  const webhookSecret = properties.getProperty("WEBHOOK_SECRET");
+  if (!webhookUrl || !webhookSecret) throw new Error("WEBHOOK_URL and WEBHOOK_SECRET script properties are required.");
+
+  const response = UrlFetchApp.fetch(webhookUrl, {
     method: "post",
     contentType: "application/json",
-    headers: { "x-webhook-secret": properties.getProperty("WEBHOOK_SECRET") },
+    headers: { "x-webhook-secret": webhookSecret },
     payload: JSON.stringify(payload),
-    muteHttpExceptions: false
+    muteHttpExceptions: true
   });
+  const status = response.getResponseCode();
+  if (status < 200 || status >= 300) {
+    throw new Error(`Webhook returned HTTP ${status}: ${response.getContentText()}`);
+  }
 }

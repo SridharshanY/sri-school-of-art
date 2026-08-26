@@ -14,8 +14,8 @@ function onFormSubmit(event) {
   const values = event.namedValues || {};
   const payload = {
     name: firstAnswer(values, ["Student name", "Name", "Your name"]),
-    phone: firstAnswer(values, ["Phone number", "Phone / WhatsApp", "WhatsApp number"]),
-    email: firstAnswer(values, ["Email address", "Email"]),
+    phone: firstAnswer(values, ["Phone number(What's App)", "Phone number", "Phone / WhatsApp", "WhatsApp number"]),
+    email: firstAnswer(values, ["Email ID", "Email address", "Email"]),
     subject: firstAnswer(values, ["Selected class", "Subject", "Area of interest"]),
     message: firstAnswer(values, ["Message", "Anything else we should know?", "Previous art experience"]) || JSON.stringify(values)
   };

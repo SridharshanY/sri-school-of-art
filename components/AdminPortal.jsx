@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClass, deleteClass, updateClass } from "@/app/admin/(protected)/classes/actions";
+import { createWorkshop, deleteWorkshop, updateWorkshop } from "@/app/admin/(protected)/workshop-actions";
 import {
   Bell,
   BookOpen,
@@ -40,7 +41,7 @@ import styles from "@/app/admin/admin.module.css";
 const navigation = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "classes", label: "Classes", icon: BookOpen },
-  { id: "workshops", label: "Workshops", icon: CalendarDays, count: 3 },
+  { id: "workshops", label: "Workshops", icon: CalendarDays },
   { id: "gallery", label: "Gallery", icon: Image, count: 24 },
   { id: "registrations", label: "Registrations", icon: FileText, count: 12 },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote, count: 5 },
@@ -308,7 +309,7 @@ function EmptyAction({ icon: Icon, title, text, action, onClick }) {
   );
 }
 
-export default function AdminPortal({ databaseClasses = [] }) {
+export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [] }) {
   const router = useRouter();
   const [isSaving, startSaving] = useTransition();
   const [activeView, setActiveView] = useState("dashboard");
@@ -316,7 +317,9 @@ export default function AdminPortal({ databaseClasses = [] }) {
   const [query, setQuery] = useState("");
   const [classes, setClasses] = useState(databaseClasses);
   const [classEditor, setClassEditor] = useState(null);
-  const [workshops, setWorkshops] = useState(initialWorkshops);
+  const normaliseWorkshops = (items) => items.map((item) => ({ ...item, group: item.age_group, fee_value: item.fee, fee: item.fee == null ? "Fee TBA" : `₹${Number(item.fee).toLocaleString("en-IN")}` }));
+  const [workshops, setWorkshops] = useState(normaliseWorkshops(databaseWorkshops));
+  const [workshopEditor, setWorkshopEditor] = useState(null);
   const [registrations, setRegistrations] = useState(initialRegistrations);
   const [gallery, setGallery] = useState(galleryItems);
   const [toast, setToast] = useState("");
@@ -324,6 +327,7 @@ export default function AdminPortal({ databaseClasses = [] }) {
   const currentCopy = viewCopy[activeView];
 
   useEffect(() => setClasses(databaseClasses), [databaseClasses]);
+  useEffect(() => setWorkshops(normaliseWorkshops(databaseWorkshops)), [databaseWorkshops]);
 
   const filteredClasses = useMemo(
     () =>
@@ -404,19 +408,35 @@ export default function AdminPortal({ databaseClasses = [] }) {
   }
 
   function addWorkshop() {
-    setWorkshops((items) => [
-      ...items,
-      {
-        id: Date.now(),
-        name: "Untitled creative workshop",
-        date: "Date TBD",
-        group: "All ages",
-        fee: "Fee TBD",
-        seats: 10,
-        state: "Draft"
+    setWorkshopEditor({ status: "draft", age_group: "All ages" });
+  }
+
+  function saveWorkshop(formData) {
+    startSaving(async () => {
+      try {
+        await (workshopEditor.id ? updateWorkshop(formData) : createWorkshop(formData));
+        setWorkshopEditor(null);
+        notify(workshopEditor.id ? "Workshop updated." : "Workshop created.");
+        router.refresh();
+      } catch (error) {
+        notify(error.message || "Could not save the workshop.");
       }
-    ]);
-    notify("Draft workshop added for this demo session.");
+    });
+  }
+
+  function removeWorkshop(item) {
+    if (!window.confirm(`Delete ${item.title}? This cannot be undone.`)) return;
+    const formData = new FormData();
+    formData.set("id", item.id);
+    startSaving(async () => {
+      try {
+        await deleteWorkshop(formData);
+        notify("Workshop deleted.");
+        router.refresh();
+      } catch (error) {
+        notify(error.message || "Could not delete the workshop.");
+      }
+    });
   }
 
   function addGalleryItem() {
@@ -686,28 +706,30 @@ export default function AdminPortal({ databaseClasses = [] }) {
             <article className={styles.workshopCard} key={item.id}>
               <div className={styles.workshopDate}>
                 <CalendarDays size={19} aria-hidden="true" />
-                {item.date}
+                {item.event_date || "Date TBA"}
               </div>
-              <StatusPill state={item.state}>{item.state}</StatusPill>
-              <h3>{item.name}</h3>
+              <StatusPill state={item.status}>{item.status}</StatusPill>
+              <h3>{item.title}</h3>
               <p>
                 {item.group} · {item.fee}
               </p>
               <div className={styles.workshopFooter}>
                 <span>
-                  <UsersRound size={16} aria-hidden="true" /> {item.seats} seats
+                  <UsersRound size={16} aria-hidden="true" /> {item.available_seats ?? 0} seats
                 </span>
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  onClick={() => notify("Workshop editor is a demo placeholder.")}
+                  onClick={() => setWorkshopEditor(item)}
                 >
                   Edit
                 </button>
+                <button type="button" className={`${styles.iconButton} ${styles.dangerButton}`} aria-label={`Delete ${item.title}`} onClick={() => removeWorkshop(item)}><Trash2 size={16} /></button>
               </div>
             </article>
           ))}
         </div>
+        {!workshops.length ? <p className={styles.inlineEmpty}>No workshops yet. Create the first Supabase workshop above.</p> : null}
       </section>
     );
   }
@@ -1231,6 +1253,29 @@ export default function AdminPortal({ databaseClasses = [] }) {
               <label className={styles.editorWide}><span>Fee label</span><input name="fee_label" defaultValue={classEditor.fee_label || ""} placeholder="e.g. From ₹1,800 / month" /></label>
               <label className={styles.editorWide}><span>Description</span><textarea name="description" rows="4" defaultValue={classEditor.description || ""} /></label>
               <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setClassEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save class"}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+      {workshopEditor && (
+        <div className={styles.editorBackdrop} onMouseDown={() => setWorkshopEditor(null)}>
+          <section className={styles.editorModal} role="dialog" aria-modal="true" aria-labelledby="workshop-editor-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className={styles.editorHeading}>
+              <div><p className={styles.kicker}>Supabase workshop</p><h2 id="workshop-editor-title">{workshopEditor.id ? "Edit workshop" : "Create workshop"}</h2></div>
+              <button type="button" className={styles.iconButton} onClick={() => setWorkshopEditor(null)} aria-label="Close workshop editor"><X size={20} /></button>
+            </div>
+            <form action={saveWorkshop} className={styles.classEditorForm}>
+              {workshopEditor.id ? <input type="hidden" name="id" value={workshopEditor.id} /> : null}
+              <label className={styles.editorWide}><span>Workshop title</span><input name="title" defaultValue={workshopEditor.title || ""} required /></label>
+              <label><span>Date</span><input name="event_date" type="date" defaultValue={workshopEditor.event_date || ""} /></label>
+              <label><span>Age group</span><input name="age_group" defaultValue={workshopEditor.age_group || "All ages"} /></label>
+              <label><span>Start time</span><input name="start_time" type="time" defaultValue={workshopEditor.start_time?.slice(0, 5) || ""} /></label>
+              <label><span>End time</span><input name="end_time" type="time" defaultValue={workshopEditor.end_time?.slice(0, 5) || ""} /></label>
+              <label><span>Fee (₹)</span><input name="fee" type="number" min="0" defaultValue={workshopEditor.fee_value ?? ""} /></label>
+              <label><span>Available seats</span><input name="available_seats" type="number" min="0" defaultValue={workshopEditor.available_seats ?? ""} /></label>
+              <label><span>Status</span><select name="status" defaultValue={workshopEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+              <label className={styles.editorWide}><span>Description</span><textarea name="description" rows="4" defaultValue={workshopEditor.description || ""} /></label>
+              <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setWorkshopEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save workshop"}</button></div>
             </form>
           </section>
         </div>

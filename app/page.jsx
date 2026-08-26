@@ -25,9 +25,9 @@ import GalleryGrid from "@/components/GalleryGrid";
 import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import TrialForm from "@/components/TrialForm";
 import { getPublishedClasses } from "@/lib/classes";
+import { getPublishedWorkshops } from "@/lib/workshops";
 import {
   classCategories,
-  events,
   testimonials
 } from "@/lib/data";
 
@@ -64,7 +64,7 @@ const reasons = [
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const classes = await getPublishedClasses();
+  const [classes, events] = await Promise.all([getPublishedClasses(), getPublishedWorkshops()]);
   return (
     <main id="main-content">
       <section className="home-hero">

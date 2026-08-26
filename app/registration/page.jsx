@@ -11,6 +11,7 @@ import PageHero from "@/components/PageHero";
 import TrialForm from "@/components/TrialForm";
 import { WHATSAPP_DISPLAY, WHATSAPP_URL } from "@/lib/contact";
 import { getPublishedClasses } from "@/lib/classes";
+import { getPublishedWorkshops } from "@/lib/workshops";
 
 export const metadata = {
   title: "Registration",
@@ -21,7 +22,7 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RegistrationPage() {
-  const classes = await getPublishedClasses();
+  const [classes, workshops] = await Promise.all([getPublishedClasses(), getPublishedWorkshops()]);
   return (
     <main id="main-content">
       <PageHero
@@ -99,7 +100,7 @@ export default async function RegistrationPage() {
                 <h2>Request a class</h2>
               </div>
             </div>
-            <TrialForm variant="full" classOptions={classes} />
+            <TrialForm variant="full" classOptions={classes} workshopOptions={workshops} />
             <div className="privacy-line">
               <Check size={16} aria-hidden="true" />
               Form data should be connected to the school’s secure email or

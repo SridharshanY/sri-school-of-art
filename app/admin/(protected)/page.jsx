@@ -14,11 +14,10 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const supabase = await createClient();
-  const { data: classes = [] } = await supabase
-    .from("classes")
-    .select("*")
-    .order("sort_order")
-    .order("created_at");
+  const [{ data: classes = [] }, { data: workshops = [] }] = await Promise.all([
+    supabase.from("classes").select("*").order("sort_order").order("created_at"),
+    supabase.from("workshops").select("*").order("event_date")
+  ]);
 
-  return <AdminPortal databaseClasses={classes} />;
+  return <AdminPortal databaseClasses={classes} databaseWorkshops={workshops} />;
 }

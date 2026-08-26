@@ -10,7 +10,7 @@ import {
 import PageHero from "@/components/PageHero";
 import SectionHeader from "@/components/SectionHeader";
 import EventCard from "@/components/EventCard";
-import { events } from "@/lib/data";
+import { getPublishedWorkshops } from "@/lib/workshops";
 
 export const metadata = {
   title: "Workshops & Events",
@@ -45,7 +45,10 @@ const workshopTypes = [
   }
 ];
 
-export default function WorkshopsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function WorkshopsPage() {
+  const events = await getPublishedWorkshops();
   return (
     <main id="main-content">
       <PageHero
@@ -67,20 +70,13 @@ export default function WorkshopsPage() {
               title="Choose your next creative day."
               text="Each listing includes the date, time, age group, fee and remaining seats."
             />
-            <span className="preview-label">
-              <span />
-              Provisional event details
-            </span>
           </div>
           <div className="event-list event-list-large">
             {events.map((event) => (
               <EventCard event={event} key={event.id} />
             ))}
           </div>
-          <p className="content-disclaimer">
-            These workshop dates and fees are sample content for the first
-            design version. Confirm them before accepting registrations.
-          </p>
+          {!events.length ? <div className="empty-state"><h3>No workshops are currently published.</h3><p>Contact us for upcoming creative sessions.</p></div> : null}
         </div>
       </section>
 

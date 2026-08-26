@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { ArrowRight, CheckCircle2, MessageCircle } from "lucide-react";
-import { events } from "@/lib/data";
 import { createWhatsAppUrl } from "@/lib/contact";
 
 const initialShort = {
@@ -26,7 +25,7 @@ const initialFull = {
   message: ""
 };
 
-export default function TrialForm({ variant = "short", classOptions = [] }) {
+export default function TrialForm({ variant = "short", classOptions = [], workshopOptions = [] }) {
   const full = variant === "full";
   const [values, setValues] = useState(full ? initialFull : initialShort);
   const [submitted, setSubmitted] = useState(false);
@@ -45,7 +44,7 @@ export default function TrialForm({ variant = "short", classOptions = [] }) {
         }));
       }
     } else if (workshopId) {
-      const match = events.find((item) => item.id === workshopId);
+      const match = workshopOptions.find((item) => item.id === workshopId);
       if (match) {
         setValues((current) => ({
           ...current,
@@ -53,7 +52,7 @@ export default function TrialForm({ variant = "short", classOptions = [] }) {
         }));
       }
     }
-  }, [full, classOptions]);
+  }, [full, classOptions, workshopOptions]);
 
   function update(event) {
     setValues((current) => ({
@@ -203,7 +202,7 @@ export default function TrialForm({ variant = "short", classOptions = [] }) {
                     {course.title}
                   </option>
                 ))}
-                {events.map((event) => (
+                {workshopOptions.map((event) => (
                   <option value={`Workshop: ${event.title}`} key={event.id}>
                     Workshop: {event.title}
                   </option>

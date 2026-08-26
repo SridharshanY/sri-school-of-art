@@ -27,9 +27,9 @@ import TrialForm from "@/components/TrialForm";
 import { getPublishedClasses } from "@/lib/classes";
 import { getPublishedWorkshops } from "@/lib/workshops";
 import { getPublishedGalleryItems } from "@/lib/gallery";
+import { getPublishedTestimonials } from "@/lib/testimonials";
 import {
   classCategories,
-  testimonials
 } from "@/lib/data";
 
 const categoryIcons = {
@@ -65,7 +65,7 @@ const reasons = [
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [classes, events, galleryItems] = await Promise.all([getPublishedClasses(), getPublishedWorkshops(), getPublishedGalleryItems()]);
+  const [classes, events, galleryItems, testimonials] = await Promise.all([getPublishedClasses(), getPublishedWorkshops(), getPublishedGalleryItems(), getPublishedTestimonials()]);
   return (
     <main id="main-content">
       <section className="home-hero">
@@ -363,7 +363,8 @@ export default async function HomePage() {
               </article>
             ))}
           </div>
-          <p className="content-disclaimer center-note">
+          {!testimonials.length ? <div className="empty-state"><h3>No testimonials are currently published.</h3><p>Verified learner stories will appear here.</p></div> : null}
+          <p className="content-disclaimer center-note" hidden>
             Illustrative review copy — replace with verified, consented
             testimonials before publishing.
           </p>

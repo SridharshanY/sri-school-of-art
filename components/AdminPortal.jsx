@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClass, deleteClass, updateClass } from "@/app/admin/(protected)/classes/actions";
 import { createWorkshop, deleteWorkshop, updateWorkshop } from "@/app/admin/(protected)/workshop-actions";
 import { createGalleryItem, deleteGalleryItem, updateGalleryItem } from "@/app/admin/(protected)/gallery-actions";
+import { createTestimonial, deleteTestimonial, updateTestimonial } from "@/app/admin/(protected)/testimonial-actions";
 import {
   Bell,
   BookOpen,
@@ -45,7 +46,7 @@ const navigation = [
   { id: "workshops", label: "Workshops", icon: CalendarDays },
   { id: "gallery", label: "Gallery", icon: Image },
   { id: "registrations", label: "Registrations", icon: FileText, count: 12 },
-  { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote, count: 5 },
+  { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
   { id: "enquiries", label: "Enquiries", icon: Inbox, count: 8 },
   { id: "announcements", label: "Announcements", icon: Megaphone, count: 2 },
   { id: "settings", label: "Site settings", icon: Settings }
@@ -310,7 +311,7 @@ function EmptyAction({ icon: Icon, title, text, action, onClick }) {
   );
 }
 
-export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [] }) {
+export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [] }) {
   const router = useRouter();
   const [isSaving, startSaving] = useTransition();
   const [activeView, setActiveView] = useState("dashboard");
@@ -324,6 +325,8 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   const [registrations, setRegistrations] = useState(initialRegistrations);
   const [gallery, setGallery] = useState(databaseGallery);
   const [galleryEditor, setGalleryEditor] = useState(null);
+  const [testimonialItems, setTestimonialItems] = useState(databaseTestimonials);
+  const [testimonialEditor, setTestimonialEditor] = useState(null);
   const [toast, setToast] = useState("");
 
   const currentCopy = viewCopy[activeView];
@@ -331,6 +334,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   useEffect(() => setClasses(databaseClasses), [databaseClasses]);
   useEffect(() => setWorkshops(normaliseWorkshops(databaseWorkshops)), [databaseWorkshops]);
   useEffect(() => setGallery(databaseGallery), [databaseGallery]);
+  useEffect(() => setTestimonialItems(databaseTestimonials), [databaseTestimonials]);
 
   const filteredClasses = useMemo(
     () =>
@@ -479,6 +483,24 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
       items.map((item) => (item.id === id ? { ...item, status } : item))
     );
     notify(`Registration ${id} marked “${status}”.`);
+  }
+
+  function saveTestimonial(formData) {
+    startSaving(async () => {
+      try {
+        await (testimonialEditor.id ? updateTestimonial(formData) : createTestimonial(formData));
+        setTestimonialEditor(null); notify(testimonialEditor.id ? "Testimonial updated." : "Testimonial created."); router.refresh();
+      } catch (error) { notify(error.message || "Could not save the testimonial."); }
+    });
+  }
+
+  function removeTestimonial(item) {
+    if (!window.confirm(`Delete testimonial from ${item.display_name}?`)) return;
+    const formData = new FormData(); formData.set("id", item.id);
+    startSaving(async () => {
+      try { await deleteTestimonial(formData); notify("Testimonial deleted."); router.refresh(); }
+      catch (error) { notify(error.message || "Could not delete the testimonial."); }
+    });
   }
 
   function renderDashboard() {
@@ -879,35 +901,37 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
         <div className={styles.panelHeading}>
           <div>
             <p className={styles.kicker}>Social proof</p>
-            <h2>Student and parent reviews</h2>
+            <h2>{testimonialItems.length} student and parent reviews</h2>
           </div>
           <button
             type="button"
             className={styles.primaryButton}
-            onClick={() => notify("Testimonial form is a demo placeholder.")}
+            onClick={() => setTestimonialEditor({ status: "draft", consent_verified: false })}
           >
             <Plus size={17} aria-hidden="true" /> Add testimonial
           </button>
         </div>
         <div className={styles.testimonialAdminGrid}>
-          {testimonials.map((item) => (
+          {testimonialItems.map((item) => (
             <article className={styles.testimonialAdminCard} key={item.id}>
               <MessageSquareQuote size={24} aria-hidden="true" />
               <blockquote>“{item.quote}”</blockquote>
               <div>
-                <strong>{item.author}</strong>
-                <StatusPill state={item.state}>{item.state}</StatusPill>
+                <strong>{item.display_name}</strong>
+                <StatusPill state={item.status}>{item.status}</StatusPill>
               </div>
               <button
                 type="button"
                 className={styles.secondaryButton}
-                onClick={() => notify("Publication status changed locally.")}
+                onClick={() => setTestimonialEditor(item)}
               >
-                {item.state === "Published" ? "Unpublish" : "Publish"}
+                Edit
               </button>
+              <button type="button" className={`${styles.iconButton} ${styles.dangerButton}`} aria-label={`Delete testimonial from ${item.display_name}`} onClick={() => removeTestimonial(item)}><Trash2 size={16} /></button>
             </article>
           ))}
         </div>
+        {!testimonialItems.length ? <p className={styles.inlineEmpty}>No testimonials yet. Add a consented review above.</p> : null}
       </section>
     );
   }
@@ -1308,6 +1332,23 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
               <label><span>Status</span><select name="status" defaultValue={galleryEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
               <label className={styles.editorWide}><span>Caption</span><textarea name="caption" rows="3" defaultValue={galleryEditor.caption || ""} /></label>
               <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setGalleryEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save artwork"}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+      {testimonialEditor && (
+        <div className={styles.editorBackdrop} onMouseDown={() => setTestimonialEditor(null)}>
+          <section className={styles.editorModal} role="dialog" aria-modal="true" aria-labelledby="testimonial-editor-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className={styles.editorHeading}><div><p className={styles.kicker}>Supabase testimonial</p><h2 id="testimonial-editor-title">{testimonialEditor.id ? "Edit testimonial" : "Add testimonial"}</h2></div><button type="button" className={styles.iconButton} onClick={() => setTestimonialEditor(null)} aria-label="Close testimonial editor"><X size={20} /></button></div>
+            <form action={saveTestimonial} className={styles.classEditorForm}>
+              {testimonialEditor.id ? <input type="hidden" name="id" value={testimonialEditor.id} /> : null}
+              <label><span>Display name</span><input name="display_name" defaultValue={testimonialEditor.display_name || ""} placeholder="e.g. Parent of a young learner" required /></label>
+              <label><span>Learner type</span><input name="learner_type" defaultValue={testimonialEditor.learner_type || ""} placeholder="Parent, teen learner, adult learner" /></label>
+              <label className={styles.editorWide}><span>Review</span><textarea name="quote" rows="5" defaultValue={testimonialEditor.quote || ""} required /></label>
+              <label><span>Status</span><select name="status" defaultValue={testimonialEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+              <label className={styles.toggleRow}><span><strong>Consent verified</strong><small>Required before this review can be published</small></span><input name="consent_verified" type="checkbox" defaultChecked={testimonialEditor.consent_verified} /><span className={styles.toggleTrack} aria-hidden="true" /></label>
+              <label className={styles.editorWide}><span>Optional photo URL</span><input name="photo_url" defaultValue={testimonialEditor.photo_url || ""} /></label>
+              <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setTestimonialEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save testimonial"}</button></div>
             </form>
           </section>
         </div>

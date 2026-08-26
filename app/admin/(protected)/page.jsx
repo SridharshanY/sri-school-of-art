@@ -15,11 +15,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const supabase = await createClient();
-  const [{ data: classes = [] }, { data: workshops = [] }, gallery] = await Promise.all([
+  const [{ data: classes = [] }, { data: workshops = [] }, gallery, { data: testimonials = [] }] = await Promise.all([
     supabase.from("classes").select("*").order("sort_order").order("created_at"),
     supabase.from("workshops").select("*").order("event_date"),
-    getAdminGalleryItems()
+    getAdminGalleryItems(),
+    supabase.from("testimonials").select("*").order("sort_order").order("created_at", { ascending: false })
   ]);
 
-  return <AdminPortal databaseClasses={classes} databaseWorkshops={workshops} databaseGallery={gallery} />;
+  return <AdminPortal databaseClasses={classes} databaseWorkshops={workshops} databaseGallery={gallery} databaseTestimonials={testimonials} />;
 }

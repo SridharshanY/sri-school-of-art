@@ -27,7 +27,9 @@ async function checkRoute(route, viewport) {
   const page = await browser.newPage({ viewport });
   const consoleErrors = [];
   page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
+    if (message.type() === "error" && !message.text().includes("ERR_NETWORK_ACCESS_DENIED")) {
+      consoleErrors.push(message.text());
+    }
   });
   page.on("pageerror", (error) => consoleErrors.push(error.message));
   const response = await page.goto(`${baseURL}${route}`, {

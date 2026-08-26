@@ -774,7 +774,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
         <div className={styles.galleryAdminGrid}>
           {gallery.map((item) => (
             <article className={styles.galleryAdminCard} key={item.id}>
-              <div className={styles.galleryPlaceholder}><img src={item.image_url} alt={item.alt_text} /></div>
+              <div className={styles.galleryPlaceholder}><img src={item.preview_url || item.image_url} alt={item.alt_text} /></div>
               <div>
                 <strong>{item.title}</strong>
                 <p>{item.category}</p>
@@ -1303,7 +1303,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
               {galleryEditor.id ? <input type="hidden" name="id" value={galleryEditor.id} /> : null}
               <label><span>Title</span><input name="title" defaultValue={galleryEditor.title || ""} required /></label>
               <label><span>Category</span><input name="category" defaultValue={galleryEditor.category || ""} required /></label>
-              <label className={styles.editorWide}><span>Image URL</span><input name="image_url" defaultValue={galleryEditor.image_url || ""} placeholder="https://… or /images/artwork.webp" required /></label>
+              <label className={styles.editorWide}><span>{galleryEditor.id ? "Replace image (optional)" : "Choose image"}</span><input name="image" type="file" accept="image/jpeg,image/png,image/webp" required={!galleryEditor.id} /><small>JPG, PNG or WebP, up to 5 MB.</small></label>
               <label className={styles.editorWide}><span>Alternative text</span><input name="alt_text" defaultValue={galleryEditor.alt_text || ""} placeholder="Describe the artwork for visitors using screen readers" required /></label>
               <label><span>Status</span><select name="status" defaultValue={galleryEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
               <label className={styles.editorWide}><span>Caption</span><textarea name="caption" rows="3" defaultValue={galleryEditor.caption || ""} /></label>

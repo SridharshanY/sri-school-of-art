@@ -233,9 +233,12 @@ await registrationPage
 await registrationPage
   .locator('[name="experience"]')
   .selectOption({ label: "Complete beginner" });
+await registrationPage.locator('[name="website"]').fill("automated-smoke-check", { force: true });
 await registrationPage.getByRole("button", { name: "Send registration request" }).click();
+await registrationPage.locator(".form-success, .form-error").first().waitFor({ state: "visible", timeout: 15000 });
 if (!(await registrationPage.locator(".form-success").isVisible())) {
-  throw new Error("Registration confirmation did not appear");
+  const formError = await registrationPage.locator(".form-error").textContent().catch(() => "");
+  throw new Error(`Registration confirmation did not appear: ${formError || "no form error"}`);
 }
 const registrationWhatsApp = await registrationPage
   .getByRole("link", { name: "Continue on WhatsApp" })

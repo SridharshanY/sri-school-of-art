@@ -8,6 +8,7 @@ import { createWorkshop, deleteWorkshop, updateWorkshop } from "@/app/admin/(pro
 import { createGalleryItem, deleteGalleryItem, updateGalleryItem } from "@/app/admin/(protected)/gallery-actions";
 import { createTestimonial, deleteTestimonial, updateTestimonial } from "@/app/admin/(protected)/testimonial-actions";
 import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from "@/app/admin/(protected)/announcement-actions";
+import { updateRegistrationStatus } from "@/app/admin/(protected)/registration-actions";
 import {
   Bell,
   BookOpen,
@@ -46,7 +47,7 @@ const navigation = [
   { id: "classes", label: "Classes", icon: BookOpen },
   { id: "workshops", label: "Workshops", icon: CalendarDays },
   { id: "gallery", label: "Gallery", icon: Image },
-  { id: "registrations", label: "Registrations", icon: FileText, count: 12 },
+  { id: "registrations", label: "Registrations", icon: FileText },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
   { id: "enquiries", label: "Enquiries", icon: Inbox, count: 8 },
   { id: "announcements", label: "Announcements", icon: Megaphone },
@@ -312,7 +313,7 @@ function EmptyAction({ icon: Icon, title, text, action, onClick }) {
   );
 }
 
-export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [], databaseAnnouncements = [] }) {
+export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [], databaseAnnouncements = [], databaseRegistrations = [] }) {
   const router = useRouter();
   const [isSaving, startSaving] = useTransition();
   const [activeView, setActiveView] = useState("dashboard");
@@ -323,7 +324,8 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   const normaliseWorkshops = (items) => items.map((item) => ({ ...item, group: item.age_group, fee_value: item.fee, fee: item.fee == null ? "Fee TBA" : `₹${Number(item.fee).toLocaleString("en-IN")}` }));
   const [workshops, setWorkshops] = useState(normaliseWorkshops(databaseWorkshops));
   const [workshopEditor, setWorkshopEditor] = useState(null);
-  const [registrations, setRegistrations] = useState(initialRegistrations);
+  const normaliseRegistrations = (items) => items.map((item) => ({ ...item, name: item.student_name, detail: `${item.age ? `Age ${item.age} · ` : ""}${item.selected_class_name || "Class recommendation"}`, date: new Date(item.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) }));
+  const [registrations, setRegistrations] = useState(normaliseRegistrations(databaseRegistrations));
   const [gallery, setGallery] = useState(databaseGallery);
   const [galleryEditor, setGalleryEditor] = useState(null);
   const [testimonialItems, setTestimonialItems] = useState(databaseTestimonials);
@@ -339,6 +341,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   useEffect(() => setGallery(databaseGallery), [databaseGallery]);
   useEffect(() => setTestimonialItems(databaseTestimonials), [databaseTestimonials]);
   useEffect(() => setAnnouncementItems(databaseAnnouncements), [databaseAnnouncements]);
+  useEffect(() => setRegistrations(normaliseRegistrations(databaseRegistrations)), [databaseRegistrations]);
 
   const filteredClasses = useMemo(
     () =>
@@ -483,6 +486,17 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   }
 
   function updateRegistration(id, status) {
+    startSaving(async () => {
+      try {
+        await updateRegistrationStatus(id, status);
+        setRegistrations((items) => items.map((item) => item.id === id ? { ...item, status } : item));
+        notify("Registration status updated.");
+        router.refresh();
+      } catch (error) {
+        notify(error.message || "Could not update the registration.");
+      }
+    });
+    return;
     setRegistrations((items) =>
       items.map((item) => (item.id === id ? { ...item, status } : item))
     );
@@ -873,7 +887,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
               {items.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <strong>{item.id}</strong>
+                    <strong>{item.reference_code}</strong>
                   </td>
                   <td>
                     <strong>{item.name}</strong>
@@ -889,11 +903,11 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
                       }
                       aria-label={`Status for ${item.name}`}
                     >
-                      <option>New</option>
-                      <option>Contacted</option>
-                      <option>Trial booked</option>
-                      <option>Enrolled</option>
-                      <option>Closed</option>
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="trial_booked">Trial booked</option>
+                      <option value="enrolled">Enrolled</option>
+                      <option value="closed">Closed</option>
                     </select>
                   </td>
                   <td>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { ArrowRight, CheckCircle2, MessageCircle } from "lucide-react";
 import { createWhatsAppUrl } from "@/lib/contact";
+import { submitRegistration } from "@/app/registration/actions";
 
 const initialShort = {
   studentName: "",
@@ -29,6 +30,9 @@ export default function TrialForm({ variant = "short", classOptions = [], worksh
   const full = variant === "full";
   const [values, setValues] = useState(full ? initialFull : initialShort);
   const [submitted, setSubmitted] = useState(false);
+  const [referenceCode, setReferenceCode] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
     if (!full) return;
@@ -63,7 +67,18 @@ export default function TrialForm({ variant = "short", classOptions = [], worksh
 
   function submit(event) {
     event.preventDefault();
-    setSubmitted(true);
+    const formData = new FormData(event.currentTarget);
+    formData.set("formType", full ? "full" : "short");
+    setSubmitError("");
+    startTransition(async () => {
+      try {
+        const result = await submitRegistration(formData);
+        setReferenceCode(result.referenceCode || "");
+        setSubmitted(true);
+      } catch (error) {
+        setSubmitError(error.message || "Could not save your request.");
+      }
+    });
   }
 
   const message = full
@@ -99,8 +114,8 @@ export default function TrialForm({ variant = "short", classOptions = [], worksh
         <p className="eyebrow">Request prepared</p>
         <h3>Thank you, {values.studentName.split(" ")[0] || "artist"}!</h3>
         <p>
-          Your details are ready. Continue on WhatsApp to send this request
-          directly to Sri School of Art.
+          Your request has been saved{referenceCode ? ` as ${referenceCode}` : ""}.
+          Continue on WhatsApp if you would also like to message the school now.
         </p>
         <div className="success-actions">
           <button
@@ -125,6 +140,7 @@ export default function TrialForm({ variant = "short", classOptions = [], worksh
 
   return (
     <form className={`trial-form ${full ? "full-form" : ""}`} onSubmit={submit}>
+      <input name="website" tabIndex="-1" autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px" }} />
       <div className="form-grid">
         <label className={full ? "" : "span-2"}>
           <span>{full ? "Student name" : "Your or student’s name"}</span>
@@ -320,10 +336,11 @@ export default function TrialForm({ variant = "short", classOptions = [], worksh
           </>
         )}
       </div>
-      <button className="btn btn-dark form-submit" type="submit">
-        {full ? "Send registration request" : "Request a trial class"}
+      <button className="btn btn-dark form-submit" type="submit" disabled={isPending}>
+        {isPending ? "Saving request…" : full ? "Send registration request" : "Request a trial class"}
         <ArrowRight size={18} aria-hidden="true" />
       </button>
+      {submitError ? <p className="form-error" role="alert">{submitError}</p> : null}
       <p className="form-note">
         No previous art experience needed. Fields marked by the browser are
         required.

@@ -99,15 +99,20 @@ await classPage.close();
 
 const galleryPage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 await galleryPage.goto(`${baseURL}/gallery/`, { waitUntil: "networkidle" });
-await galleryPage.locator(".gallery-item").first().click();
-if (!(await galleryPage.locator(".lightbox").isVisible())) {
-  throw new Error("Gallery lightbox did not open");
+const galleryItemCount = await galleryPage.locator(".gallery-item").count();
+if (galleryItemCount) {
+  await galleryPage.locator(".gallery-item").first().click();
+  if (!(await galleryPage.locator(".lightbox").isVisible())) {
+    throw new Error("Gallery lightbox did not open");
+  }
+  await galleryPage.keyboard.press("Escape");
+  if (await galleryPage.locator(".lightbox").isVisible()) {
+    throw new Error("Gallery lightbox did not close with Escape");
+  }
+} else if (!(await galleryPage.locator(".empty-state").isVisible())) {
+  throw new Error("Empty Supabase gallery did not show its empty state");
 }
-await galleryPage.keyboard.press("Escape");
-if (await galleryPage.locator(".lightbox").isVisible()) {
-  throw new Error("Gallery lightbox did not close with Escape");
-}
-results.push({ interaction: "gallery lightbox keyboard close", passed: true });
+results.push({ interaction: "gallery display state", passed: true, galleryItemCount });
 await galleryPage.close();
 
 const contactPage = await browser.newPage({

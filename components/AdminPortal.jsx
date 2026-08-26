@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClass, deleteClass, updateClass } from "@/app/admin/(protected)/classes/actions";
 import { createWorkshop, deleteWorkshop, updateWorkshop } from "@/app/admin/(protected)/workshop-actions";
+import { createGalleryItem, deleteGalleryItem, updateGalleryItem } from "@/app/admin/(protected)/gallery-actions";
 import {
   Bell,
   BookOpen,
@@ -42,7 +43,7 @@ const navigation = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "classes", label: "Classes", icon: BookOpen },
   { id: "workshops", label: "Workshops", icon: CalendarDays },
-  { id: "gallery", label: "Gallery", icon: Image, count: 24 },
+  { id: "gallery", label: "Gallery", icon: Image },
   { id: "registrations", label: "Registrations", icon: FileText, count: 12 },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote, count: 5 },
   { id: "enquiries", label: "Enquiries", icon: Inbox, count: 8 },
@@ -309,7 +310,7 @@ function EmptyAction({ icon: Icon, title, text, action, onClick }) {
   );
 }
 
-export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [] }) {
+export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [] }) {
   const router = useRouter();
   const [isSaving, startSaving] = useTransition();
   const [activeView, setActiveView] = useState("dashboard");
@@ -321,13 +322,15 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   const [workshops, setWorkshops] = useState(normaliseWorkshops(databaseWorkshops));
   const [workshopEditor, setWorkshopEditor] = useState(null);
   const [registrations, setRegistrations] = useState(initialRegistrations);
-  const [gallery, setGallery] = useState(galleryItems);
+  const [gallery, setGallery] = useState(databaseGallery);
+  const [galleryEditor, setGalleryEditor] = useState(null);
   const [toast, setToast] = useState("");
 
   const currentCopy = viewCopy[activeView];
 
   useEffect(() => setClasses(databaseClasses), [databaseClasses]);
   useEffect(() => setWorkshops(normaliseWorkshops(databaseWorkshops)), [databaseWorkshops]);
+  useEffect(() => setGallery(databaseGallery), [databaseGallery]);
 
   const filteredClasses = useMemo(
     () =>
@@ -440,17 +443,35 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   }
 
   function addGalleryItem() {
-    const tones = ["yellow", "purple", "mint", "coral", "sky", "pink"];
-    setGallery((items) => [
-      {
-        id: Date.now(),
-        title: "New uploaded artwork",
-        category: "Uncategorised",
-        tone: tones[items.length % tones.length]
-      },
-      ...items
-    ]);
-    notify("Placeholder artwork added locally.");
+    setGalleryEditor({ status: "draft" });
+  }
+
+  function saveGalleryItem(formData) {
+    startSaving(async () => {
+      try {
+        await (galleryEditor.id ? updateGalleryItem(formData) : createGalleryItem(formData));
+        setGalleryEditor(null);
+        notify(galleryEditor.id ? "Gallery item updated." : "Gallery item created.");
+        router.refresh();
+      } catch (error) {
+        notify(error.message || "Could not save the gallery item.");
+      }
+    });
+  }
+
+  function removeGalleryItem(item) {
+    if (!window.confirm(`Delete ${item.title}? This cannot be undone.`)) return;
+    const formData = new FormData();
+    formData.set("id", item.id);
+    startSaving(async () => {
+      try {
+        await deleteGalleryItem(formData);
+        notify("Gallery item deleted.");
+        router.refresh();
+      } catch (error) {
+        notify(error.message || "Could not delete the gallery item.");
+      }
+    });
   }
 
   function updateRegistration(id, status) {
@@ -740,28 +761,20 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
         <div className={styles.panelHeading}>
           <div>
             <p className={styles.kicker}>Media library</p>
-            <h2>Student artwork</h2>
+            <h2>{gallery.length} gallery items</h2>
           </div>
           <button
             type="button"
             className={styles.primaryButton}
             onClick={addGalleryItem}
           >
-            <Upload size={17} aria-hidden="true" /> Upload artwork
+            <Upload size={17} aria-hidden="true" /> Add artwork
           </button>
         </div>
         <div className={styles.galleryAdminGrid}>
-          {gallery.map((item, index) => (
+          {gallery.map((item) => (
             <article className={styles.galleryAdminCard} key={item.id}>
-              <div
-                className={`${styles.galleryPlaceholder} ${styles[item.tone]}`}
-              >
-                {index % 2 === 0 ? (
-                  <Palette size={34} aria-hidden="true" />
-                ) : (
-                  <Sparkles size={34} aria-hidden="true" />
-                )}
-              </div>
+              <div className={styles.galleryPlaceholder}><img src={item.image_url} alt={item.alt_text} /></div>
               <div>
                 <strong>{item.title}</strong>
                 <p>{item.category}</p>
@@ -770,13 +783,15 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
                 type="button"
                 className={styles.iconButton}
                 aria-label={`Options for ${item.title}`}
-                onClick={() => notify("Gallery options are a demo placeholder.")}
+                onClick={() => setGalleryEditor(item)}
               >
                 <MoreHorizontal size={18} aria-hidden="true" />
               </button>
+              <button type="button" className={`${styles.iconButton} ${styles.dangerButton}`} aria-label={`Delete ${item.title}`} onClick={() => removeGalleryItem(item)}><Trash2 size={16} /></button>
             </article>
           ))}
         </div>
+        {!gallery.length ? <p className={styles.inlineEmpty}>No gallery items yet. Add the first Supabase artwork above.</p> : null}
       </section>
     );
   }
@@ -1276,6 +1291,23 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
               <label><span>Status</span><select name="status" defaultValue={workshopEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
               <label className={styles.editorWide}><span>Description</span><textarea name="description" rows="4" defaultValue={workshopEditor.description || ""} /></label>
               <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setWorkshopEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save workshop"}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+      {galleryEditor && (
+        <div className={styles.editorBackdrop} onMouseDown={() => setGalleryEditor(null)}>
+          <section className={styles.editorModal} role="dialog" aria-modal="true" aria-labelledby="gallery-editor-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className={styles.editorHeading}><div><p className={styles.kicker}>Supabase gallery</p><h2 id="gallery-editor-title">{galleryEditor.id ? "Edit artwork" : "Add artwork"}</h2></div><button type="button" className={styles.iconButton} onClick={() => setGalleryEditor(null)} aria-label="Close gallery editor"><X size={20} /></button></div>
+            <form action={saveGalleryItem} className={styles.classEditorForm}>
+              {galleryEditor.id ? <input type="hidden" name="id" value={galleryEditor.id} /> : null}
+              <label><span>Title</span><input name="title" defaultValue={galleryEditor.title || ""} required /></label>
+              <label><span>Category</span><input name="category" defaultValue={galleryEditor.category || ""} required /></label>
+              <label className={styles.editorWide}><span>Image URL</span><input name="image_url" defaultValue={galleryEditor.image_url || ""} placeholder="https://… or /images/artwork.webp" required /></label>
+              <label className={styles.editorWide}><span>Alternative text</span><input name="alt_text" defaultValue={galleryEditor.alt_text || ""} placeholder="Describe the artwork for visitors using screen readers" required /></label>
+              <label><span>Status</span><select name="status" defaultValue={galleryEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
+              <label className={styles.editorWide}><span>Caption</span><textarea name="caption" rows="3" defaultValue={galleryEditor.caption || ""} /></label>
+              <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setGalleryEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save artwork"}</button></div>
             </form>
           </section>
         </div>

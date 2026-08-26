@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { galleryItems } from "@/lib/data";
 import { ArrowLeft, ArrowRight, Expand, X } from "lucide-react";
 
 const categories = [
@@ -14,16 +13,17 @@ const categories = [
   "Classroom activities"
 ];
 
-export default function GalleryGrid({ limit }) {
+export default function GalleryGrid({ limit, items = [] }) {
+  const availableCategories = ["All", ...new Set(items.map((item) => item.category))];
   const [category, setCategory] = useState("All");
   const [activeId, setActiveId] = useState(null);
   const triggerRef = useRef(null);
   const closeRef = useRef(null);
-  const filtered = galleryItems
+  const filtered = items
     .filter((item) => category === "All" || item.category === category)
-    .slice(0, limit || galleryItems.length);
-  const activeIndex = galleryItems.findIndex((item) => item.id === activeId);
-  const active = galleryItems[activeIndex];
+    .slice(0, limit || items.length);
+  const activeIndex = items.findIndex((item) => item.id === activeId);
+  const active = items[activeIndex];
 
   function open(item, event) {
     triggerRef.current = event.currentTarget;
@@ -37,8 +37,8 @@ export default function GalleryGrid({ limit }) {
 
   function step(direction) {
     const next =
-      (activeIndex + direction + galleryItems.length) % galleryItems.length;
-    setActiveId(galleryItems[next].id);
+      (activeIndex + direction + items.length) % items.length;
+    setActiveId(items[next].id);
   }
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function GalleryGrid({ limit }) {
     <>
       {!limit && (
         <div className="gallery-filters" aria-label="Filter gallery">
-          {categories.map((item) => (
+          {availableCategories.map((item) => (
             <button
               type="button"
               className={category === item ? "active" : ""}

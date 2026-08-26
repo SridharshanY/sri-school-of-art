@@ -26,6 +26,7 @@ import GoogleMapEmbed from "@/components/GoogleMapEmbed";
 import TrialForm from "@/components/TrialForm";
 import { getPublishedClasses } from "@/lib/classes";
 import { getPublishedWorkshops } from "@/lib/workshops";
+import { getPublishedGalleryItems } from "@/lib/gallery";
 import {
   classCategories,
   testimonials
@@ -64,7 +65,7 @@ const reasons = [
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [classes, events] = await Promise.all([getPublishedClasses(), getPublishedWorkshops()]);
+  const [classes, events, galleryItems] = await Promise.all([getPublishedClasses(), getPublishedWorkshops(), getPublishedGalleryItems()]);
   return (
     <main id="main-content">
       <section className="home-hero">
@@ -310,7 +311,7 @@ export default async function HomePage() {
               Explore the gallery <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
-          <GalleryGrid limit={4} />
+          <GalleryGrid limit={4} items={galleryItems} />
         </div>
       </section>
 

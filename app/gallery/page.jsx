@@ -3,6 +3,7 @@ import { ArrowRight, Image as ImageIcon, ShieldCheck } from "lucide-react";
 import PageHero from "@/components/PageHero";
 import GalleryGrid from "@/components/GalleryGrid";
 import SectionHeader from "@/components/SectionHeader";
+import { getPublishedGalleryItems } from "@/lib/gallery";
 
 export const metadata = {
   title: "Gallery",
@@ -10,7 +11,10 @@ export const metadata = {
     "Browse paintings, pencil sketches, craft projects, workshops and classroom moments from Sri School of Art."
 };
 
-export default function GalleryPage() {
+export const dynamic = "force-dynamic";
+
+export default async function GalleryPage() {
+  const galleryItems = await getPublishedGalleryItems();
   return (
     <main id="main-content">
       <PageHero
@@ -32,10 +36,11 @@ export default function GalleryPage() {
             />
             <div className="gallery-count">
               <ImageIcon size={19} aria-hidden="true" />
-              6 featured moments
+              {galleryItems.length} featured moments
             </div>
           </div>
-          <GalleryGrid />
+          <GalleryGrid items={galleryItems} />
+          {!galleryItems.length ? <div className="empty-state"><h3>No artwork is currently published.</h3><p>Please check back as the gallery grows.</p></div> : null}
         </div>
       </section>
 

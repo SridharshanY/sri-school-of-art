@@ -9,6 +9,7 @@ import { createGalleryItem, deleteGalleryItem, updateGalleryItem } from "@/app/a
 import { createTestimonial, deleteTestimonial, updateTestimonial } from "@/app/admin/(protected)/testimonial-actions";
 import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from "@/app/admin/(protected)/announcement-actions";
 import { updateRegistrationStatus } from "@/app/admin/(protected)/registration-actions";
+import { deleteEnquiry, markAllEnquiriesInProgress, updateEnquiry } from "@/app/admin/(protected)/enquiry-actions";
 import {
   Bell,
   BookOpen,
@@ -49,7 +50,7 @@ const navigation = [
   { id: "gallery", label: "Gallery", icon: Image },
   { id: "registrations", label: "Registrations", icon: FileText },
   { id: "testimonials", label: "Testimonials", icon: MessageSquareQuote },
-  { id: "enquiries", label: "Enquiries", icon: Inbox, count: 8 },
+  { id: "enquiries", label: "Enquiries", icon: Inbox },
   { id: "announcements", label: "Announcements", icon: Megaphone },
   { id: "settings", label: "Site settings", icon: Settings }
 ];
@@ -313,7 +314,7 @@ function EmptyAction({ icon: Icon, title, text, action, onClick }) {
   );
 }
 
-export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [], databaseAnnouncements = [], databaseRegistrations = [] }) {
+export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [], databaseAnnouncements = [], databaseRegistrations = [], databaseEnquiries = [] }) {
   const router = useRouter();
   const [isSaving, startSaving] = useTransition();
   const [activeView, setActiveView] = useState("dashboard");
@@ -332,6 +333,9 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   const [testimonialEditor, setTestimonialEditor] = useState(null);
   const [announcementItems, setAnnouncementItems] = useState(databaseAnnouncements);
   const [announcementEditor, setAnnouncementEditor] = useState(null);
+  const normaliseEnquiries = (items) => items.map((item) => ({ ...item, person: item.name, channel: item.source === "google_form" ? "Google Form" : item.source, time: new Date(item.created_at).toLocaleString("en-IN"), unread: item.status === "new" }));
+  const [enquiryItems, setEnquiryItems] = useState(normaliseEnquiries(databaseEnquiries));
+  const [enquiryEditor, setEnquiryEditor] = useState(null);
   const [toast, setToast] = useState("");
 
   const currentCopy = viewCopy[activeView];
@@ -342,6 +346,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   useEffect(() => setTestimonialItems(databaseTestimonials), [databaseTestimonials]);
   useEffect(() => setAnnouncementItems(databaseAnnouncements), [databaseAnnouncements]);
   useEffect(() => setRegistrations(normaliseRegistrations(databaseRegistrations)), [databaseRegistrations]);
+  useEffect(() => setEnquiryItems(normaliseEnquiries(databaseEnquiries)), [databaseEnquiries]);
 
   const filteredClasses = useMemo(
     () =>
@@ -534,6 +539,29 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
     startSaving(async () => {
       try { await deleteAnnouncement(formData); notify("Announcement deleted."); router.refresh(); }
       catch (error) { notify(error.message || "Could not delete the announcement."); }
+    });
+  }
+
+  function saveEnquiry(formData) {
+    startSaving(async () => {
+      try { await updateEnquiry(formData); setEnquiryEditor(null); notify("Enquiry updated."); router.refresh(); }
+      catch (error) { notify(error.message || "Could not update the enquiry."); }
+    });
+  }
+
+  function removeEnquiry(item) {
+    if (!window.confirm(`Delete enquiry from ${item.name}?`)) return;
+    const formData = new FormData(); formData.set("id", item.id);
+    startSaving(async () => {
+      try { await deleteEnquiry(formData); setEnquiryEditor(null); notify("Enquiry deleted."); router.refresh(); }
+      catch (error) { notify(error.message || "Could not delete the enquiry."); }
+    });
+  }
+
+  function markEnquiriesRead() {
+    startSaving(async () => {
+      try { await markAllEnquiriesInProgress(); notify("New enquiries marked in progress."); router.refresh(); }
+      catch (error) { notify(error.message || "Could not update enquiries."); }
     });
   }
 
@@ -981,13 +1009,13 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
           <button
             type="button"
             className={styles.secondaryButton}
-            onClick={() => notify("All enquiries marked as read locally.")}
+            onClick={markEnquiriesRead}
           >
             <Check size={16} aria-hidden="true" /> Mark all read
           </button>
         </div>
         <div className={styles.enquiryList}>
-          {enquiries.map((item) => (
+          {enquiryItems.map((item) => (
             <article
               className={`${styles.enquiryItem} ${
                 item.unread ? styles.enquiryUnread : ""
@@ -1005,13 +1033,14 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
               <button
                 type="button"
                 className={styles.secondaryButton}
-                onClick={() => notify("Reply composer is a demo placeholder.")}
+                onClick={() => setEnquiryEditor(item)}
               >
                 Reply
               </button>
             </article>
           ))}
         </div>
+        {!enquiryItems.length ? <p className={styles.inlineEmpty}>No synced enquiries yet. Complete the Google Form webhook setup to receive new responses here.</p> : null}
       </section>
     );
   }
@@ -1403,6 +1432,23 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
               <label><span>Ends at (optional)</span><input name="ends_at" type="datetime-local" defaultValue={announcementEditor.ends_at?.slice(0, 16) || ""} /></label>
               <label><span>Status</span><select name="status" defaultValue={announcementEditor.status || "draft"}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
               <div className={styles.editorActions}><button type="button" className={styles.secondaryButton} onClick={() => setAnnouncementEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save announcement"}</button></div>
+            </form>
+          </section>
+        </div>
+      )}
+      {enquiryEditor && (
+        <div className={styles.editorBackdrop} onMouseDown={() => setEnquiryEditor(null)}>
+          <section className={styles.editorModal} role="dialog" aria-modal="true" aria-labelledby="enquiry-editor-title" onMouseDown={(event) => event.stopPropagation()}>
+            <div className={styles.editorHeading}><div><p className={styles.kicker}>Google Form enquiry</p><h2 id="enquiry-editor-title">{enquiryEditor.name}</h2></div><button type="button" className={styles.iconButton} onClick={() => setEnquiryEditor(null)} aria-label="Close enquiry"><X size={20} /></button></div>
+            <form action={saveEnquiry} className={styles.classEditorForm}>
+              <input type="hidden" name="id" value={enquiryEditor.id} />
+              <div><strong>Phone</strong><p>{enquiryEditor.phone || "Not provided"}</p></div>
+              <div><strong>Email</strong><p>{enquiryEditor.email || "Not provided"}</p></div>
+              <div className={styles.editorWide}><strong>Subject</strong><p>{enquiryEditor.subject || "General enquiry"}</p></div>
+              <div className={styles.editorWide}><strong>Message</strong><p>{enquiryEditor.message}</p></div>
+              <label><span>Status</span><select name="status" defaultValue={enquiryEditor.status}><option value="new">New</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select></label>
+              <label className={styles.editorWide}><span>Private admin notes</span><textarea name="admin_notes" rows="4" defaultValue={enquiryEditor.admin_notes || ""} /></label>
+              <div className={styles.editorActions}><button type="button" className={`${styles.secondaryButton} ${styles.dangerButton}`} onClick={() => removeEnquiry(enquiryEditor)}>Delete</button><button type="button" className={styles.secondaryButton} onClick={() => setEnquiryEditor(null)}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={isSaving}>{isSaving ? "Saving…" : "Save enquiry"}</button></div>
             </form>
           </section>
         </div>

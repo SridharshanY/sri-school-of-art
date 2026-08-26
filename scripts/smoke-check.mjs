@@ -302,6 +302,12 @@ if (![401, 503].includes(sessionResponse.status())) {
     `Unauthenticated admin session returned ${sessionResponse.status()}`
   );
 }
+const webhookResponse = await apiPage.request.post(`${baseURL}/api/enquiries/google-form/`, {
+  data: { name: "Unauthorized test", message: "Must not be stored" }
+});
+if (webhookResponse.status() !== 401) {
+  throw new Error(`Google Form webhook accepted an unsigned request: ${webhookResponse.status()}`);
+}
 results.push({ interaction: "API health and session guards", passed: true });
 await apiPage.close();
 

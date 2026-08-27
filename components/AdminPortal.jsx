@@ -10,6 +10,7 @@ import { createTestimonial, deleteTestimonial, updateTestimonial } from "@/app/a
 import { createAnnouncement, deleteAnnouncement, updateAnnouncement } from "@/app/admin/(protected)/announcement-actions";
 import { updateRegistrationStatus } from "@/app/admin/(protected)/registration-actions";
 import { deleteEnquiry, markAllEnquiriesInProgress, updateEnquiry } from "@/app/admin/(protected)/enquiry-actions";
+import { saveSiteSettings } from "@/app/admin/(protected)/settings-actions";
 import {
   Bell,
   BookOpen,
@@ -314,7 +315,7 @@ function EmptyAction({ icon: Icon, title, text, action, onClick }) {
   );
 }
 
-export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [], databaseAnnouncements = [], databaseRegistrations = [], databaseEnquiries = [] }) {
+export default function AdminPortal({ databaseClasses = [], databaseWorkshops = [], databaseGallery = [], databaseTestimonials = [], databaseAnnouncements = [], databaseRegistrations = [], databaseEnquiries = [], databaseSettings = {} }) {
   const router = useRouter();
   const [isSaving, startSaving] = useTransition();
   const [activeView, setActiveView] = useState("dashboard");
@@ -1095,7 +1096,16 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
         className={styles.settingsGrid}
         onSubmit={(event) => {
           event.preventDefault();
-          notify("Settings saved for this demo session.");
+          const formData = new FormData(event.currentTarget);
+          startSaving(async () => {
+            try {
+              await saveSiteSettings(formData);
+              notify("Site settings saved and published.");
+              router.refresh();
+            } catch (error) {
+              notify(error.message || "Could not save site settings.");
+            }
+          });
         }}
       >
         <section className={styles.panel}>
@@ -1108,27 +1118,36 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
           <div className={styles.formGrid}>
             <label>
               <span>School name</span>
-              <input defaultValue="Sri School of Art" />
+              <input name="school_name" defaultValue={databaseSettings.schoolName || "Sri School of Art"} required />
             </label>
             <label>
               <span>WhatsApp number</span>
-              <input defaultValue="+91 99761 46493" />
+              <input name="whatsapp_number" defaultValue={databaseSettings.whatsappDisplay || "+91 99761 46493"} required />
             </label>
             <label>
               <span>Phone number</span>
-              <input placeholder="Add verified phone number" />
+              <input name="phone_number" defaultValue={databaseSettings.phoneNumber || ""} placeholder="Add verified phone number" />
             </label>
             <label>
               <span>Email address</span>
-              <input type="email" placeholder="Add monitored email address" />
+              <input name="email" type="email" defaultValue={databaseSettings.email || ""} placeholder="Add monitored email address" />
             </label>
             <label className={styles.fullField}>
               <span>Studio address</span>
               <textarea
+                name="address"
                 rows="3"
+                defaultValue={databaseSettings.address || ""}
                 placeholder="Add the complete verified studio address"
               />
             </label>
+            <label className={styles.fullField}>
+              <span>Working hours</span>
+              <textarea name="working_hours" rows="3" defaultValue={databaseSettings.workingHours || ""} placeholder="One line per day or schedule" />
+            </label>
+            <label><span>Instagram URL</span><input name="instagram_url" type="url" defaultValue={databaseSettings.instagramUrl || ""} placeholder="https://instagram.com/..." /></label>
+            <label><span>Facebook URL</span><input name="facebook_url" type="url" defaultValue={databaseSettings.facebookUrl || ""} placeholder="https://facebook.com/..." /></label>
+            <label><span>YouTube URL</span><input name="youtube_url" type="url" defaultValue={databaseSettings.youtubeUrl || ""} placeholder="https://youtube.com/..." /></label>
           </div>
         </section>
         <section className={styles.panel}>
@@ -1140,23 +1159,23 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
           </div>
           <div className={styles.settingRows}>
             {[
-              ["Show seat availability", "Display remaining seats on course cards"],
-              ["Accept trial requests", "Keep registration calls-to-action active"],
-              ["Show WhatsApp button", "Display the floating WhatsApp shortcut"],
-              ["Publish Google Form", "Embed the connected enquiry form"]
-            ].map(([title, detail]) => (
+              ["Show seat availability", "Display remaining seats on course cards", "show_seat_availability", databaseSettings.showSeatAvailability],
+              ["Accept trial requests", "Keep registration calls-to-action active", "accept_trial_requests", databaseSettings.acceptTrialRequests],
+              ["Show WhatsApp button", "Display the floating WhatsApp shortcut", "show_whatsapp_button", databaseSettings.showWhatsAppButton],
+              ["Publish Google Form", "Embed the connected enquiry form", "publish_google_form", databaseSettings.publishGoogleForm]
+            ].map(([title, detail, name, enabled]) => (
               <label className={styles.toggleRow} key={title}>
                 <span>
                   <strong>{title}</strong>
                   <small>{detail}</small>
                 </span>
-                <input type="checkbox" defaultChecked />
+                <input name={name} type="checkbox" defaultChecked={enabled !== false} />
                 <span className={styles.toggleTrack} aria-hidden="true" />
               </label>
             ))}
           </div>
-          <button type="submit" className={styles.primaryButton}>
-            Save demo settings
+          <button type="submit" className={styles.primaryButton} disabled={isSaving}>
+            {isSaving ? "Saving..." : "Save and publish settings"}
           </button>
         </section>
       </form>

@@ -1,6 +1,7 @@
 import "./globals.css";
 import SiteShell from "@/components/SiteShell";
 import { getActiveAnnouncement } from "@/lib/announcements";
+import { getPublicSiteSettings } from "@/lib/site-settings";
 
 export const metadata = {
   title: {
@@ -32,11 +33,14 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const announcement = await getActiveAnnouncement();
+  const [announcement, siteSettings] = await Promise.all([
+    getActiveAnnouncement(),
+    getPublicSiteSettings()
+  ]);
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
-        <SiteShell announcement={announcement}>{children}</SiteShell>
+        <SiteShell announcement={announcement} siteSettings={siteSettings}>{children}</SiteShell>
       </body>
     </html>
   );

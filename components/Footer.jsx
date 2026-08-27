@@ -9,7 +9,12 @@ import {
 } from "lucide-react";
 import { WHATSAPP_DISPLAY, WHATSAPP_URL } from "@/lib/contact";
 
-export default function Footer() {
+export default function Footer({ siteSettings = {} }) {
+  const socialLinks = [
+    [siteSettings.instagramUrl, "Instagram", Camera],
+    [siteSettings.facebookUrl, "Facebook", UsersRound],
+    [siteSettings.youtubeUrl, "YouTube", Play]
+  ].filter(([href]) => href);
   return (
     <footer className="footer">
       <div className="footer-stroke" aria-hidden="true" />
@@ -55,12 +60,12 @@ export default function Footer() {
           <Link href="/contact/" className="footer-contact-row">
             <MapPin size={18} aria-hidden="true" />
             <span>
-              Location pinned on Google Maps
-              <small>Full street address to be confirmed</small>
+              {siteSettings.address || "Location pinned on Google Maps"}
+              <small>{siteSettings.address ? "Open contact page for directions" : "Full street address to be confirmed"}</small>
             </span>
           </Link>
           <a
-            href={WHATSAPP_URL}
+            href={siteSettings.whatsappUrl || WHATSAPP_URL}
             target="_blank"
             rel="noreferrer"
             className="footer-contact-row"
@@ -68,7 +73,7 @@ export default function Footer() {
             <MessageCircle size={18} aria-hidden="true" />
             <span>
               WhatsApp the school
-              <small>{WHATSAPP_DISPLAY}</small>
+              <small>{siteSettings.whatsappDisplay || WHATSAPP_DISPLAY}</small>
             </span>
           </a>
           <Link className="footer-big-link" href="/registration/">
@@ -80,16 +85,12 @@ export default function Footer() {
       <div className="container footer-bottom">
         <p>© 2026 Sri School of Art. All creative rights reserved.</p>
         <div className="social-links" aria-label="Social media links">
-          <span>Social links coming soon</span>
-          <a href="#instagram" aria-label="Instagram (link to be added)">
-            <Camera size={18} />
-          </a>
-          <a href="#facebook" aria-label="Facebook (link to be added)">
-            <UsersRound size={18} />
-          </a>
-          <a href="#youtube" aria-label="YouTube (link to be added)">
-            <Play size={18} />
-          </a>
+          {!socialLinks.length ? <span>Social links coming soon</span> : null}
+          {socialLinks.map(([href, label, Icon]) => (
+            <a key={label} href={href} target="_blank" rel="noreferrer" aria-label={label}>
+              <Icon size={18} />
+            </a>
+          ))}
         </div>
       </div>
     </footer>

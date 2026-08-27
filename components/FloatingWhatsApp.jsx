@@ -1,11 +1,11 @@
 import { MessageCircle } from "lucide-react";
 import { WHATSAPP_URL } from "@/lib/contact";
 
-export default function FloatingWhatsApp() {
+export default function FloatingWhatsApp({ siteSettings }) {
   return (
     <a
       className="floating-whatsapp"
-      href={WHATSAPP_URL}
+      href={siteSettings?.whatsappUrl || WHATSAPP_URL}
       target="_blank"
       rel="noreferrer"
       aria-label="Ask about classes on WhatsApp"

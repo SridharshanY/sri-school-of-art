@@ -6,7 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 
-export default function SiteShell({ children, announcement }) {
+export default function SiteShell({ children, announcement, siteSettings }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
 
@@ -31,8 +31,8 @@ export default function SiteShell({ children, announcement }) {
       </a>
       <Header announcement={announcement} />
       {children}
-      <Footer />
-      <FloatingWhatsApp />
+      <Footer siteSettings={siteSettings} />
+      {siteSettings?.showWhatsAppButton !== false ? <FloatingWhatsApp siteSettings={siteSettings} /> : null}
     </>
   );
 }

@@ -12,7 +12,7 @@ import {
 import PageHero from "@/components/PageHero";
 import ContactForm from "@/components/ContactForm";
 import GoogleMapEmbed from "@/components/GoogleMapEmbed";
-import { WHATSAPP_DISPLAY, WHATSAPP_URL } from "@/lib/contact";
+import { getPublicSiteSettings } from "@/lib/site-settings";
 
 export const metadata = {
   title: "Contact",
@@ -20,40 +20,46 @@ export const metadata = {
     "Contact Sri School of Art about classes, trial sessions, workshops, camps and creative events."
 };
 
-const contactItems = [
+function getContactItems(settings) {
+return [
   {
     icon: MapPin,
     label: "Studio location",
-    value: "Location pinned below",
+    value: settings.address || "Location pinned below",
     note: "Open the map for directions",
     tone: "yellow"
   },
   {
     icon: Phone,
     label: "Phone",
-    value: "Number to be added",
-    note: "Add a verified click-to-call number",
-    tone: "coral"
+    value: settings.phoneNumber || "Number to be added",
+    note: settings.phoneNumber ? "Tap to call the school" : "Add a verified click-to-call number",
+    tone: "coral",
+    href: settings.phoneNumber ? `tel:${settings.phoneNumber.replace(/[^+\d]/g, "")}` : undefined
   },
   {
     icon: MessageCircle,
     label: "WhatsApp",
-    value: WHATSAPP_DISPLAY,
+    value: settings.whatsappDisplay,
     note: "Tap to start a WhatsApp conversation",
     tone: "mint",
     id: "whatsapp",
-    href: WHATSAPP_URL
+    href: settings.whatsappUrl
   },
   {
     icon: Mail,
     label: "Email",
-    value: "Email to be added",
+    value: settings.email || "Email to be added",
     note: "Add the school’s monitored inbox",
-    tone: "sky"
+    tone: "sky",
+    href: settings.email ? `mailto:${settings.email}` : undefined
   }
 ];
+}
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await getPublicSiteSettings();
+  const contactItems = getContactItems(settings);
   return (
     <main id="main-content">
       <PageHero
@@ -87,11 +93,9 @@ export default function ContactPage() {
               );
             })}
           </div>
-          <p className="content-disclaimer">
-            The WhatsApp number and map link are connected. Add the
-            school’s verified phone, email and full street address before
-            publishing.
-          </p>
+          {!settings.phoneNumber || !settings.email || !settings.address ? (
+            <p className="content-disclaimer">Some public contact details have not yet been added by the school.</p>
+          ) : null}
         </div>
       </section>
 
@@ -113,24 +117,11 @@ export default function ContactPage() {
               <div className="hours-heading">
                 <Clock3 size={22} aria-hidden="true" />
                 <div>
-                  <small>Typical working hours</small>
-                  <strong>Confirm before launch</strong>
+                  <small>Working hours</small>
+                  <strong>{settings.schoolName}</strong>
                 </div>
               </div>
-              <dl>
-                <div>
-                  <dt>Monday–Tuesday</dt>
-                  <dd>Closed / planning</dd>
-                </div>
-                <div>
-                  <dt>Wednesday–Friday</dt>
-                  <dd>3:00 PM–7:00 PM</dd>
-                </div>
-                <div>
-                  <dt>Saturday–Sunday</dt>
-                  <dd>9:00 AM–7:00 PM</dd>
-                </div>
-              </dl>
+              <p style={{ whiteSpace: "pre-line" }}>{settings.workingHours || "Contact the school to confirm current hours."}</p>
             </div>
           </div>
         </div>
@@ -186,10 +177,10 @@ export default function ContactPage() {
             <h2>New artwork, workshops and studio moments.</h2>
           </div>
           <div className="social-band-links">
-            <a href="#instagram">
+            <a href={settings.instagramUrl || "#instagram"} target={settings.instagramUrl ? "_blank" : undefined} rel={settings.instagramUrl ? "noreferrer" : undefined}>
               <Camera size={19} aria-hidden="true" /> Instagram
             </a>
-            <a href="#youtube">
+            <a href={settings.youtubeUrl || "#youtube"} target={settings.youtubeUrl ? "_blank" : undefined} rel={settings.youtubeUrl ? "noreferrer" : undefined}>
               <Play size={19} aria-hidden="true" /> YouTube
             </a>
             <Link href="/gallery/">

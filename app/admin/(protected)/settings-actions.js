@@ -38,8 +38,7 @@ export async function saveSiteSettings(formData) {
     youtubeUrl: safeUrl(formData, "youtube_url"),
     showSeatAvailability: checked(formData, "show_seat_availability"),
     acceptTrialRequests: checked(formData, "accept_trial_requests"),
-    showWhatsAppButton: checked(formData, "show_whatsapp_button"),
-    publishGoogleForm: checked(formData, "publish_google_form")
+    showWhatsAppButton: checked(formData, "show_whatsapp_button")
   };
 
   const { error } = await supabase.from("site_settings").upsert({

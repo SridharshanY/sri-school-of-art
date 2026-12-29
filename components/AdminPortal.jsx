@@ -334,7 +334,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
   const [testimonialEditor, setTestimonialEditor] = useState(null);
   const [announcementItems, setAnnouncementItems] = useState(databaseAnnouncements);
   const [announcementEditor, setAnnouncementEditor] = useState(null);
-  const normaliseEnquiries = (items) => items.map((item) => ({ ...item, person: item.name, channel: item.source === "google_form" ? "Google Form" : item.source, time: new Date(item.created_at).toLocaleString("en-IN"), unread: item.status === "new" }));
+  const normaliseEnquiries = (items) => items.map((item) => ({ ...item, person: item.name, channel: item.source === "google_form" ? "Google Form" : item.source === "website" ? "Website" : item.source, time: new Date(item.created_at).toLocaleString("en-IN"), unread: item.status === "new" }));
   const [enquiryItems, setEnquiryItems] = useState(normaliseEnquiries(databaseEnquiries));
   const [enquiryEditor, setEnquiryEditor] = useState(null);
   const [toast, setToast] = useState("");
@@ -1041,7 +1041,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
             </article>
           ))}
         </div>
-        {!enquiryItems.length ? <p className={styles.inlineEmpty}>No synced enquiries yet. Complete the Google Form webhook setup to receive new responses here.</p> : null}
+        {!enquiryItems.length ? <p className={styles.inlineEmpty}>New enquiries from the contact page will appear here.</p> : null}
       </section>
     );
   }
@@ -1161,8 +1161,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
             {[
               ["Show seat availability", "Display remaining seats on course cards", "show_seat_availability", databaseSettings.showSeatAvailability],
               ["Accept trial requests", "Keep registration calls-to-action active", "accept_trial_requests", databaseSettings.acceptTrialRequests],
-              ["Show WhatsApp button", "Display the floating WhatsApp shortcut", "show_whatsapp_button", databaseSettings.showWhatsAppButton],
-              ["Publish Google Form", "Embed the connected enquiry form", "publish_google_form", databaseSettings.publishGoogleForm]
+              ["Show WhatsApp button", "Display the floating WhatsApp shortcut", "show_whatsapp_button", databaseSettings.showWhatsAppButton]
             ].map(([title, detail, name, enabled]) => (
               <label className={styles.toggleRow} key={title}>
                 <span>
@@ -1458,7 +1457,7 @@ export default function AdminPortal({ databaseClasses = [], databaseWorkshops = 
       {enquiryEditor && (
         <div className={styles.editorBackdrop} onMouseDown={() => setEnquiryEditor(null)}>
           <section className={styles.editorModal} role="dialog" aria-modal="true" aria-labelledby="enquiry-editor-title" onMouseDown={(event) => event.stopPropagation()}>
-            <div className={styles.editorHeading}><div><p className={styles.kicker}>Google Form enquiry</p><h2 id="enquiry-editor-title">{enquiryEditor.name}</h2></div><button type="button" className={styles.iconButton} onClick={() => setEnquiryEditor(null)} aria-label="Close enquiry"><X size={20} /></button></div>
+            <div className={styles.editorHeading}><div><p className={styles.kicker}>{enquiryEditor.channel} enquiry</p><h2 id="enquiry-editor-title">{enquiryEditor.name}</h2></div><button type="button" className={styles.iconButton} onClick={() => setEnquiryEditor(null)} aria-label="Close enquiry"><X size={20} /></button></div>
             <form action={saveEnquiry} className={styles.classEditorForm}>
               <input type="hidden" name="id" value={enquiryEditor.id} />
               <div><strong>Phone</strong><p>{enquiryEditor.phone || "Not provided"}</p></div>

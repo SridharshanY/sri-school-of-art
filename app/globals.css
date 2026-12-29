@@ -3032,34 +3032,24 @@ a.contact-card:hover {
   margin-bottom: 31px;
 }
 
-.google-form-shell {
-  overflow: hidden;
-  border: 1px solid rgba(41, 37, 33, 0.1);
-  border-radius: 18px;
-  background: #f5f1eb;
+.enquiry-form {
+  margin-top: 24px;
 }
 
-.google-form-embed {
-  display: block;
-  width: 100%;
-  min-height: 1160px;
+.enquiry-form fieldset {
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
   border: 0;
-  background: #f5f1eb;
 }
 
-.google-form-fallback {
-  margin: 0;
-  padding: 14px 18px 16px;
-  color: var(--ink-soft);
-  font-size: 0.8rem;
-  text-align: center;
+.enquiry-form [role] {
+  margin-top: 16px;
+  font-weight: 700;
 }
 
-.google-form-fallback a {
-  color: var(--purple);
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.enquiry-form [role="alert"] {
+  color: #982f20;
 }
 
 .contact-side {

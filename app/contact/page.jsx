@@ -105,9 +105,7 @@ export default async function ContactPage() {
             <p className="eyebrow">Send an enquiry</p>
             <h2>Tell us how we can help.</h2>
             <p>
-              Complete the form below. Your response is recorded in the
-              school&apos;s Google Form so the team can follow up with the
-              right class, timing or workshop information.
+              Include your phone number or email so we can reply.
             </p>
             <ContactForm />
           </div>

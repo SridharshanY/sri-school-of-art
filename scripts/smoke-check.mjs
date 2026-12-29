@@ -3,9 +3,6 @@ import { chromium } from "playwright-core";
 const browserPath =
   "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const baseURL = "http://localhost:3000";
-const checkExternalForm = process.argv.includes("--external");
-const googleFormPath =
-  "/forms/d/e/1FAIpQLSdplyiycVzvKNsoa24rAN3w3vqr_RQl5srWJSif3hY0qvnGZg/viewform";
 const routes = [
   "/",
   "/about/",
@@ -120,31 +117,17 @@ await galleryPage.close();
 const contactPage = await browser.newPage({
   viewport: { width: 390, height: 844 }
 });
-let resolveGoogleFormResponse;
-const googleFormResponsePromise = new Promise((resolve) => {
-  resolveGoogleFormResponse = resolve;
-});
-contactPage.on("response", (response) => {
-  if (
-    response.url().includes(googleFormPath) &&
-    response.request().resourceType() === "document"
-  ) {
-    resolveGoogleFormResponse(response);
-  }
-});
 await contactPage.goto(`${baseURL}/contact/`, { waitUntil: "networkidle" });
-const enquiryForm = contactPage.getByTitle("Sri School of Art enquiry form");
-if (!(await enquiryForm.isVisible())) {
-  throw new Error("Google Forms enquiry embed is not visible");
-}
-const enquiryFormSource = await enquiryForm.getAttribute("src");
-if (
-  enquiryFormSource !==
-  "https://docs.google.com/forms/d/e/1FAIpQLSdplyiycVzvKNsoa24rAN3w3vqr_RQl5srWJSif3hY0qvnGZg/viewform?embedded=true"
-) {
-  throw new Error(`Unexpected Google Forms embed: ${enquiryFormSource}`);
-}
-results.push({ interaction: "Google Forms enquiry embed", passed: true });
+const enquiryForm = contactPage.locator('form[action="/api/enquiries/"]');
+await enquiryForm.getByLabel("Your name").fill("Test");
+await enquiryForm.getByLabel("Message").fill("Test enquiry");
+await enquiryForm.getByRole("button").click();
+await enquiryForm.getByRole("alert").filter({ hasText: "phone number or email" }).waitFor();
+await contactPage.route("**/api/enquiries/", route => route.fulfill({ status: 201, json: { ok: true } }));
+await enquiryForm.getByLabel("Email").fill("test@example.org");
+await enquiryForm.getByRole("button").click();
+await enquiryForm.getByRole("status").waitFor();
+results.push({ interaction: "Website enquiry validation and simulated success", passed: true });
 
 const mapEmbed = contactPage.getByTitle(
   "Sri School of Arts location on Google Maps"
@@ -171,39 +154,6 @@ if (
   throw new Error(`Unexpected Google Maps directions link: ${directionsSource}`);
 }
 
-if (checkExternalForm) {
-  await enquiryForm.scrollIntoViewIfNeeded();
-  const googleFormResponse = await Promise.race([
-    googleFormResponsePromise,
-    new Promise((resolve) => setTimeout(() => resolve(null), 15000))
-  ]);
-  if (!googleFormResponse) {
-    throw new Error("Google Forms embed did not return a document response");
-  }
-  if (googleFormResponse.status() >= 400) {
-    throw new Error(
-      `Google Forms embed returned HTTP ${googleFormResponse.status()}`
-    );
-  }
-
-  const googleFormFrame = contactPage
-    .frames()
-    .find((frame) => frame.url().includes(googleFormPath));
-  const googleFormText = googleFormFrame
-    ? (await googleFormFrame.locator("body").innerText()).toLowerCase()
-    : "";
-  if (
-    !googleFormText ||
-    googleFormText.includes("you must sign in to access this content") ||
-    googleFormText.includes("you need access")
-  ) {
-    throw new Error("Google Forms embed is not publicly usable");
-  }
-  results.push({
-    interaction: "public Google Forms availability",
-    passed: true
-  });
-}
 await contactPage.close();
 
 const registrationPage = await browser.newPage({
